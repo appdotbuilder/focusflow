@@ -1,21 +1,36 @@
 
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type User } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function getUserProfile(userId: number): Promise<User> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to fetch complete user profile data
-    // including stats, points, and streak information.
-    return Promise.resolve({
-        id: userId,
-        email: 'user@example.com',
-        username: 'study_user',
-        password_hash: 'hashed_password',
-        total_points: 150,
-        total_study_minutes: 480,
-        streak_days: 7,
-        current_streak: 4,
-        avatar_url: null,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as User);
-}
+export const getUserProfile = async (userId: number): Promise<User> => {
+  try {
+    const result = await db.select()
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`User with id ${userId} not found`);
+    }
+
+    const user = result[0];
+    return {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      password_hash: user.password_hash,
+      total_points: user.total_points,
+      total_study_minutes: user.total_study_minutes,
+      streak_days: user.streak_days,
+      current_streak: user.current_streak,
+      avatar_url: user.avatar_url,
+      created_at: user.created_at,
+      updated_at: user.updated_at
+    };
+  } catch (error) {
+    console.error('Failed to get user profile:', error);
+    throw error;
+  }
+};

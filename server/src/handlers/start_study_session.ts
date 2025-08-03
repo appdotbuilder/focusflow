@@ -1,19 +1,49 @@
 
+import { db } from '../db';
+import { studySessionsTable, usersTable, subjectsTable } from '../db/schema';
 import { type CreateStudySessionInput, type StudySession } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function startStudySession(input: CreateStudySessionInput): Promise<StudySession> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to create a new study session record,
-    // track start time, and optionally associate with a subject.
-    return Promise.resolve({
-        id: 1,
+export const startStudySession = async (input: CreateStudySessionInput): Promise<StudySession> => {
+  try {
+    // Verify user exists
+    const userExists = await db.select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.id, input.user_id))
+      .execute();
+
+    if (userExists.length === 0) {
+      throw new Error('User not found');
+    }
+
+    // Verify subject exists if provided
+    if (input.subject_id) {
+      const subjectExists = await db.select({ id: subjectsTable.id })
+        .from(subjectsTable)
+        .where(eq(subjectsTable.id, input.subject_id))
+        .execute();
+
+      if (subjectExists.length === 0) {
+        throw new Error('Subject not found');
+      }
+    }
+
+    // Create the study session
+    const result = await db.insert(studySessionsTable)
+      .values({
         user_id: input.user_id,
         subject_id: input.subject_id || null,
         duration_minutes: input.duration_minutes,
         points_earned: 0, // Will be calculated on completion
         session_type: input.session_type,
-        started_at: new Date(),
-        completed_at: null,
         notes: input.notes || null
-    } as StudySession);
-}
+      })
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Study session creation failed:', error);
+    throw error;
+  }
+};

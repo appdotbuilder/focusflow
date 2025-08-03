@@ -1,26 +1,21 @@
 
+import { db } from '../db';
+import { groupActivitiesTable } from '../db/schema';
 import { type GroupActivity } from '../schema';
+import { eq, desc } from 'drizzle-orm';
 
-export async function getGroupActivities(groupId: number, limit?: number): Promise<GroupActivity[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to fetch recent activities from group members,
-    // showing study sessions, achievements, and member joins for real-time updates.
-    return Promise.resolve([
-        {
-            id: 1,
-            group_id: groupId,
-            user_id: 1,
-            activity_type: 'completed_session',
-            data: JSON.stringify({ duration: 25, subject: 'Mathematics' }),
-            created_at: new Date(Date.now() - 300000)
-        },
-        {
-            id: 2,
-            group_id: groupId,
-            user_id: 2,
-            activity_type: 'started_session',
-            data: JSON.stringify({ subject: 'Physics' }),
-            created_at: new Date(Date.now() - 600000)
-        }
-    ] as GroupActivity[]);
-}
+export const getGroupActivities = async (groupId: number, limit: number = 20): Promise<GroupActivity[]> => {
+  try {
+    const results = await db.select()
+      .from(groupActivitiesTable)
+      .where(eq(groupActivitiesTable.group_id, groupId))
+      .orderBy(desc(groupActivitiesTable.created_at))
+      .limit(limit)
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch group activities:', error);
+    throw error;
+  }
+};
